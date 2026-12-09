@@ -1,0 +1,23 @@
+{
+  "name": "scholar-wrapped",
+  "private": true,
+  "version": "1.0.0",
+  "description": "An arcade-style 'year in review' for researchers, built on open OpenAlex data.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@fontsource/press-start-2p": "^5.3.1",
+    "@fontsource/vt323": "^5.3.1"
+  }
+}
