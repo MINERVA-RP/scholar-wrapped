@@ -103,6 +103,7 @@ export class Backdrop {
     const { width: w, height: h } = this.bg;
     const ctx = this.bctx;
     const horizon = Math.round(h * 0.8);
+    const unit = Math.min(w, h * 0.62); // matches the CSS --u virtual screen
 
     const sky = ctx.createLinearGradient(0, 0, 0, horizon);
     sky.addColorStop(0, '#0b0420');
@@ -128,7 +129,7 @@ export class Backdrop {
 
     // Striped retro sun sitting on the horizon.
     if (this.sun) {
-      const r = Math.round(w * 0.17);
+      const r = Math.round(unit * 0.17);
       const cx = Math.round(w / 2);
       const grad = ctx.createLinearGradient(0, horizon - r, 0, horizon);
       grad.addColorStop(0, '#ffe94d');
@@ -154,8 +155,10 @@ export class Backdrop {
     const vpX = w / 2;
     const depth = h - horizon;
     ctx.globalAlpha = 0.45;
-    for (let i = -12; i <= 12; i++) {
-      const bottomX = vpX + i * (w / 8);
+    const spacing = unit / 8;
+    const lines = Math.ceil(w / spacing / 2) + 12;
+    for (let i = -lines; i <= lines; i++) {
+      const bottomX = vpX + i * spacing;
       for (let y = horizon; y < h; y++) {
         const f = (y - horizon) / depth;
         ctx.fillRect(Math.round(vpX + (bottomX - vpX) * f), y, 1, 1);

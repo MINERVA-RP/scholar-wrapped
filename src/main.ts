@@ -21,7 +21,10 @@ const app = document.getElementById('app')!;
 app.innerHTML = `
   <main class="cabinet crt" id="cabinet">
     <div class="screen-host"></div>
-    <button class="icon-btn sound-btn" aria-label="Toggle sound" title="Sound (M)">♪</button>
+    <div class="hud">
+      <button class="icon-btn fs-btn" aria-label="Toggle fullscreen" title="Fullscreen (F)" hidden><svg viewBox="0 0 7 7" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M0 0h3v1H1v2H0zM4 0h3v3H6V1H4zM0 4h1v2h2v1H0zM6 4h1v3H4V6h2z"/></svg></button>
+      <button class="icon-btn sound-btn" aria-label="Toggle sound" title="Sound (M)">♪</button>
+    </div>
     <div class="overlay" hidden><div class="modal-box" role="dialog" aria-modal="true"></div></div>
     <div class="toast" role="status" aria-live="polite"></div>
   </main>`;
@@ -32,6 +35,7 @@ const overlay = cabinet.querySelector<HTMLElement>('.overlay')!;
 const modal = cabinet.querySelector<HTMLElement>('.modal-box')!;
 const toastEl = cabinet.querySelector<HTMLElement>('.toast')!;
 const soundBtn = cabinet.querySelector<HTMLButtonElement>('.sound-btn')!;
+const fsBtn = cabinet.querySelector<HTMLButtonElement>('.fs-btn')!;
 const backdrop = new Backdrop(cabinet);
 
 const NOW = new Date();
@@ -75,6 +79,23 @@ soundBtn.addEventListener('click', (e) => {
   if (!sound.muted) sound.blip();
 });
 
+// Real browser fullscreen, where supported (not on iPhone Safari).
+function toggleFullscreen() {
+  if (document.fullscreenElement) void document.exitFullscreen();
+  else void document.documentElement.requestFullscreen?.().catch(() => {});
+}
+if (document.fullscreenEnabled) {
+  fsBtn.hidden = false;
+  fsBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    sound.blip();
+    toggleFullscreen();
+  });
+  document.addEventListener('fullscreenchange', () => {
+    fsBtn.setAttribute('aria-pressed', String(!!document.fullscreenElement));
+  });
+}
+
 function addCredit() {
   sound.unlock();
   credits = Math.min(99, credits + 1);
@@ -98,7 +119,9 @@ window.addEventListener('pointerdown', firstGesture);
 window.addEventListener('keydown', firstGesture);
 
 window.addEventListener('keydown', (e) => {
-  if (!story && (e.key === 'm' || e.key === 'M') && !(e.target as HTMLElement).closest('input')) sound.toggle();
+  const typing = !!(e.target as HTMLElement).closest('input, textarea');
+  if (!story && (e.key === 'm' || e.key === 'M') && !typing) sound.toggle();
+  if ((e.key === 'f' || e.key === 'F') && !typing && document.fullscreenEnabled) toggleFullscreen();
   if (e.key === 'Escape' && !overlay.hidden) closeModal();
 });
 
@@ -188,7 +211,7 @@ function openAbout() {
     <h3>CONTROLS</h3>
     <ul>
       <li>Tap right / <kbd>→</kbd>: next. Tap left / <kbd>←</kbd>: back.</li>
-      <li>Hold / <kbd>SPACE</kbd>: pause. <kbd>M</kbd>: sound. <kbd>ESC</kbd>: exit.</li>
+      <li>Hold / <kbd>SPACE</kbd>: pause. <kbd>M</kbd>: sound. <kbd>F</kbd>: fullscreen. <kbd>ESC</kbd>: exit.</li>
     </ul>
     <div class="row"><button class="btn" data-act="close">GOT IT</button></div>`,
     'How it works',
@@ -242,11 +265,14 @@ function showTitle() {
   host.innerHTML = `
     <section class="screen title-screen">
       <div class="top-row"><span>1UP</span><span>CREDIT <b data-credits>${String(credits).padStart(2, '0')}</b></span></div>
-      <h1 class="logo" aria-label="Scholar Wrapped"><span class="l1">SCHOLAR</span><span class="l2">WRAPPED</span></h1>
-      <p class="tag">YOUR RESEARCH YEAR · ARCADE EDITION</p>
-      <div class="hero-row" aria-hidden="true"></div>
-      <button class="insert ${credits ? '' : 'blink'}">${credits ? 'PLAYER 1 READY' : 'INSERT COIN'}</button>
+      <div class="title-col title-brand">
+        <h1 class="logo" aria-label="Scholar Wrapped"><span class="l1">SCHOLAR</span><span class="l2">WRAPPED</span></h1>
+        <p class="tag">YOUR RESEARCH YEAR · ARCADE EDITION</p>
+        <div class="hero-row" aria-hidden="true"></div>
+        <button class="insert ${credits ? '' : 'blink'}">${credits ? 'PLAYER 1 READY' : 'INSERT COIN'}</button>
+      </div>
 
+      <div class="title-col title-play">
       <div class="panel">
         <form class="search" autocomplete="off">
           <label for="q">ENTER PLAYER</label>
@@ -271,6 +297,7 @@ function showTitle() {
       </div>
 
       <button class="link demo" type="button">NO ACCOUNT? TRY THE DEMO PLAYER</button>
+      </div>
 
       <footer class="foot">
         <button class="link about" type="button">HOW IT WORKS</button>

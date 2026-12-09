@@ -33,7 +33,8 @@ for a variant.
 
 **Controls:** tap right or press <kbd>→</kbd> for the next slide, tap left or
 <kbd>←</kbd> to go back, hold or <kbd>Space</kbd> to pause, <kbd>M</kbd> for sound,
-<kbd>Esc</kbd> to exit.
+<kbd>F</kbd> for browser fullscreen, <kbd>Esc</kbd> to exit. The site fills the
+window on any screen; on desktop the layouts spread out to use the width.
 
 **Share links:** `?author=A5086198262&year=2025` opens with that researcher selected.
 `?demo=1` loads a fictional demo player.
