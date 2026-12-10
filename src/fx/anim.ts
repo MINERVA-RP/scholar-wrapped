@@ -38,6 +38,8 @@ export interface CountOpts {
 /** Count an element's text from 0 up to `to` in discrete steps. */
 export async function countUp(el: HTMLElement, to: number, signal: AbortSignal, opts: CountOpts = {}): Promise<void> {
   const { ms = 1400, frames = Math.min(30, Math.max(1, Math.round(to))), format = fmt, onTick } = opts;
+  // Lets CSS size big monospaced numbers so the final value fits the screen.
+  el.style.setProperty('--chars', String(format(Math.max(0, to)).length));
   if (to <= 0) {
     el.textContent = format(0);
     return;

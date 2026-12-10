@@ -1,5 +1,8 @@
 # Scholar Wrapped 🕹️
 
+[![Deploy to GitHub Pages](https://github.com/MINERVA-RP/scholar-wrapped/actions/workflows/deploy.yml/badge.svg?branch=main)](https://github.com/MINERVA-RP/scholar-wrapped/actions/workflows/deploy.yml)
+[![Website](https://img.shields.io/website?url=http%3A%2F%2Fscholar-wrapped.aboutminerva.com&label=site&up_message=online&down_message=offline)](https://scholar-wrapped.aboutminerva.com/)
+
 An arcade-style "year in review" for researchers, in the spirit of the end-of-year
 recaps from music and streaming apps. Pick a researcher and a year, press **START**,
 and get an animated story with chiptune sound effects, a synthwave CRT backdrop, a
@@ -106,25 +109,10 @@ dozens of wraps a day. Visitors can paste their own free OpenAlex API key (store
 only in their browser) for a 10× budget. No key is embedded in the site. Responses
 are cached in `localStorage` for 12 hours.
 
-## Project layout
+## Credits
 
-```
-src/
-  api/openalex.ts     OpenAlex client: search, fetch, caching, retries, errors
-  data/stats.ts       Raw OpenAlex data -> WrappedStats (pure, unit tested)
-  data/archetype.ts   Rule-based researcher classes
-  data/demo.ts        Fictional demo researcher
-  story/engine.ts     Stories-style player (progress bars, tap/hold/keys)
-  story/slides.ts     The slides
-  fx/                 Pixel sprites, Web Audio chiptune, canvas backdrop, animation helpers
-  share/card.ts       PNG share card
-tests/stats.test.ts
-```
+Made by Adrian Mircea Nenu & Claude. Data from [OpenAlex](https://openalex.org) (CC0).
 
 Fonts: [Press Start 2P](https://fonts.google.com/specimen/Press+Start+2P) and
 [VT323](https://fonts.google.com/specimen/VT323) (SIL Open Font License), self-hosted
 via Fontsource. All sprites and music are original and generated in code.
-
-## Credits
-
-Made by Adrian Mircea Nenu & Claude. Data from [OpenAlex](https://openalex.org) (CC0).

@@ -192,7 +192,9 @@ b {
 
 .mega {
   font-family: var(--pixel);
-  font-size: calc(17 * var(--u));
+  /* Pixel font is monospaced (1 char = 1em): shrink long numbers to fit the column. */
+  font-size: min(calc(17 * var(--u)), calc((100cqw - 2 * var(--gutter)) * 0.96 / var(--chars, 1)));
+  white-space: nowrap;
   line-height: 1;
   color: var(--accent);
   text-shadow:
