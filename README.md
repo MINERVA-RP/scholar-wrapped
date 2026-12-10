@@ -111,7 +111,7 @@ are cached in `localStorage` for 12 hours.
 
 ## Credits
 
-Made by Adrian Mircea Nenu & Claude. Data from [OpenAlex](https://openalex.org) (CC0).
+Made by [Adrian Mircea Nenu](https://nenuadrian.com) & Claude. Data from [OpenAlex](https://openalex.org) (CC0).
 
 Fonts: [Press Start 2P](https://fonts.google.com/specimen/Press+Start+2P) and
 [VT323](https://fonts.google.com/specimen/VT323) (SIL Open Font License), self-hosted

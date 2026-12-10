@@ -821,6 +821,15 @@ input::placeholder {
 .foot a {
   color: var(--dim);
 }
+.credit a {
+  color: #a99be0;
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+}
+.credit a:hover,
+.credit a:focus-visible {
+  color: var(--yellow);
+}
 
 /* ---------------------------------------------------------------- loading / error */
 

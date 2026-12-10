@@ -427,7 +427,7 @@ function showTitle() {
           <a class="link" href="https://openalex.org" target="_blank" rel="noopener">DATA: OPENALEX</a>
           <a class="link" href="${REPO}" target="_blank" rel="noopener">SOURCE CODE</a>
         </div>
-        <p class="credit">MADE BY ADRIAN MIRCEA NENU &amp; CLAUDE</p>
+        <p class="credit">MADE BY <a href="https://nenuadrian.com" target="_blank" rel="noopener">ADRIAN MIRCEA NENU</a> &amp; CLAUDE</p>
       </footer>
     </section>`;
 
