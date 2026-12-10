@@ -2,10 +2,11 @@ import '@fontsource/press-start-2p/400.css';
 import '@fontsource/vt323/400.css';
 import './styles/main.css';
 
-import { fetchBundle, getApiKey, getAuthor, OpenAlexError, searchAuthors, setApiKey, shortId } from './api/openalex';
+import { fetchBundle, findPlayers, getApiKey, getAuthor, OpenAlexError, setApiKey, shortId } from './api/openalex';
 import { demoBundle } from './data/demo';
+import { affiliationOptions, matchAffiliation, type AffiliationOption } from './data/search';
 import { computeStats } from './data/stats';
-import type { RawAuthor, WrappedStats } from './data/types';
+import type { RawAuthor, Scope, WrappedStats } from './data/types';
 import { esc, fmt, isAbort, truncate } from './fx/anim';
 import { sound } from './fx/audio';
 import { Backdrop } from './fx/background';
@@ -17,7 +18,11 @@ import { SLIDES } from './story/slides';
 // Shell
 // ---------------------------------------------------------------------------
 
+const REPO = __REPO_URL__;
 const app = document.getElementById('app')!;
+// The crawlable about text ships in index.html; keep it for the HOW IT WORKS modal.
+const aboutArticle = document.getElementById('about');
+aboutArticle?.remove();
 app.innerHTML = `
   <main class="cabinet crt" id="cabinet">
     <div class="screen-host"></div>
@@ -27,6 +32,7 @@ app.innerHTML = `
     </div>
     <div class="overlay" hidden><div class="modal-box" role="dialog" aria-modal="true"></div></div>
     <div class="toast" role="status" aria-live="polite"></div>
+    <div class="rotate-hint" aria-hidden="true"><div class="rot-phone"></div><p>ROTATE YOUR DEVICE</p><p class="fine">Best played in portrait</p></div>
   </main>`;
 
 const cabinet = document.getElementById('cabinet')!;
@@ -44,7 +50,7 @@ const THIS_YEAR = NOW.getFullYear();
 const DEFAULT_YEAR = NOW.getMonth() >= 10 ? THIS_YEAR : THIS_YEAR - 1;
 const MIN_YEAR = THIS_YEAR - 40;
 
-type Pick = { kind: 'author'; author: RawAuthor } | { kind: 'demo' };
+type Pick = { kind: 'author'; author: RawAuthor; scope?: Scope } | { kind: 'demo' };
 
 let picked: Pick | null = null;
 let year = DEFAULT_YEAR;
@@ -109,20 +115,26 @@ function addCredit() {
   }
 }
 
-// The first interaction anywhere "inserts a coin" (and unlocks audio).
+// The first interaction anywhere "inserts a coin" (and unlocks audio). Uses
+// pointerup because mobile browsers only allow audio after a tap ends.
 const firstGesture = () => {
   if (credits === 0) addCredit();
-  window.removeEventListener('pointerdown', firstGesture);
+  window.removeEventListener('pointerup', firstGesture);
   window.removeEventListener('keydown', firstGesture);
 };
-window.addEventListener('pointerdown', firstGesture);
+window.addEventListener('pointerup', firstGesture);
 window.addEventListener('keydown', firstGesture);
 
 window.addEventListener('keydown', (e) => {
   const typing = !!(e.target as HTMLElement).closest('input, textarea');
   if (!story && (e.key === 'm' || e.key === 'M') && !typing) sound.toggle();
   if ((e.key === 'f' || e.key === 'F') && !typing && document.fullscreenEnabled) toggleFullscreen();
-  if (e.key === 'Escape' && !overlay.hidden) closeModal();
+  if (e.key === 'Escape' && !overlay.hidden) {
+    // Close the modal only; don't let the story also treat Esc as "exit".
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    closeModal();
+  }
 });
 
 let toastTimer = 0;
@@ -199,15 +211,7 @@ function openKeyModal(onSaved?: () => void) {
 function openAbout() {
   const m = openModal(
     `
-    <h3>HOW IT WORKS</h3>
-    <p>Scholar Wrapped turns a researcher's year into an arcade-style story, like the year-end recaps from music apps.</p>
-    <ul>
-      <li>Data comes live from <a href="https://openalex.org" target="_blank" rel="noopener">OpenAlex</a>, a free, open (CC0) index of research. There is no server, no AI and no tracking: your browser talks straight to OpenAlex.</li>
-      <li>Numbers can differ from Google Scholar or Scopus. Author profiles are built automatically and are sometimes split or merged by mistake. You can fix your profile at openalex.org.</li>
-      <li>Preprints and their published versions with the same title are counted once.</li>
-      <li>"Citations in YEAR" means citations your work received during that year, from any of your papers.</li>
-      <li>The final score and your class are just for fun.</li>
-    </ul>
+    <div class="about-copy"></div>
     <h3>CONTROLS</h3>
     <ul>
       <li>Tap right / <kbd>→</kbd>: next. Tap left / <kbd>←</kbd>: back.</li>
@@ -216,9 +220,102 @@ function openAbout() {
     <div class="row"><button class="btn" data-act="close">GOT IT</button></div>`,
     'How it works',
   );
+  if (aboutArticle) {
+    const copy = aboutArticle.cloneNode(true) as HTMLElement;
+    copy.removeAttribute('id');
+    copy.className = '';
+    copy.querySelectorAll('a').forEach((a) => {
+      a.target = '_blank';
+      a.rel = 'noopener';
+    });
+    m.querySelector('.about-copy')!.append(copy);
+  }
   m.querySelector('[data-act="close"]')!.addEventListener('click', () => {
     sound.select();
     closeModal();
+  });
+}
+
+/** Copy text; falls back to a selection + execCommand where the Clipboard API is unavailable (e.g. http). */
+async function copyText(text: string, field?: HTMLInputElement): Promise<boolean> {
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    /* fall through */
+  }
+  const el = field ?? document.createElement('input');
+  if (!field) {
+    el.value = text;
+    el.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+    document.body.append(el);
+  }
+  const wasReadOnly = el.readOnly;
+  el.readOnly = false;
+  el.focus();
+  el.select();
+  el.setSelectionRange(0, text.length);
+  let ok = false;
+  try {
+    ok = document.execCommand('copy');
+  } catch {
+    ok = false;
+  }
+  el.readOnly = wasReadOnly;
+  if (!field) el.remove();
+  return ok;
+}
+
+/** A share panel that stays open: the link, a copy button, and quick share targets. */
+function openShare(url: string, text: string) {
+  const enc = encodeURIComponent;
+  const m = openModal(
+    `
+    <h3>SHARE YOUR RUN</h3>
+    <p>Anyone with this link can replay this wrap.</p>
+    <div class="share-row">
+      <input class="share-url" type="text" readonly value="${esc(url)}" aria-label="Share link">
+      <button class="btn" data-act="copy">COPY</button>
+    </div>
+    <p class="status copy-status" aria-live="polite"></p>
+    <div class="share-targets">
+      ${'share' in navigator ? '<button class="btn alt" data-act="native">SHARE…</button>' : ''}
+      <a class="btn ghost" target="_blank" rel="noopener" href="https://www.linkedin.com/sharing/share-offsite/?url=${enc(url)}">LINKEDIN</a>
+      <a class="btn ghost" target="_blank" rel="noopener" href="https://bsky.app/intent/compose?text=${enc(`${text} ${url}`)}">BLUESKY</a>
+      <a class="btn ghost" target="_blank" rel="noopener" href="https://twitter.com/intent/tweet?text=${enc(text)}&url=${enc(url)}">X</a>
+      <a class="btn ghost" href="mailto:?subject=${enc('My Scholar Wrapped')}&body=${enc(`${text}\n${url}`)}">EMAIL</a>
+    </div>
+    <div class="row"><button class="btn ghost" data-act="close">CLOSE</button></div>`,
+    'Share link',
+  );
+  const field = m.querySelector<HTMLInputElement>('.share-url')!;
+  const status = m.querySelector<HTMLElement>('.copy-status')!;
+  const copyBtn = m.querySelector<HTMLButtonElement>('[data-act="copy"]')!;
+  field.addEventListener('focus', () => field.select());
+  field.addEventListener('click', () => field.select());
+  copyBtn.focus();
+  m.addEventListener('click', async (e) => {
+    const act = (e.target as HTMLElement).closest<HTMLElement>('[data-act]')?.dataset.act;
+    if (!act) return;
+    if (act === 'copy') {
+      const ok = await copyText(url, field);
+      sound.coin();
+      copyBtn.textContent = ok ? 'COPIED!' : 'COPY';
+      status.textContent = ok ? 'LINK COPIED TO CLIPBOARD.' : 'SELECT THE LINK ABOVE AND COPY IT.';
+      status.classList.toggle('ok', ok);
+      if (!ok) field.select();
+    } else if (act === 'native') {
+      try {
+        await navigator.share({ title: 'Scholar Wrapped', text, url });
+      } catch {
+        /* cancelled */
+      }
+    } else if (act === 'close') {
+      sound.select();
+      closeModal();
+    }
   });
 }
 
@@ -231,12 +328,29 @@ function baseUrl() {
 }
 
 function shareUrlFor(p: Pick, y: number) {
-  return p.kind === 'demo' ? `${baseUrl()}?demo=1&year=${y}` : `${baseUrl()}?author=${shortId(p.author.id)}&year=${y}`;
+  if (p.kind === 'demo') return `${baseUrl()}?demo=1&year=${y}`;
+  const inst = p.scope ? `&inst=${shortId(p.scope.id)}` : '';
+  return `${baseUrl()}?author=${shortId(p.author.id)}&year=${y}${inst}`;
 }
+
+const DEFAULT_TITLE = document.title;
 
 function syncUrl() {
   const url = picked ? shareUrlFor(picked, year) : baseUrl();
   history.replaceState(null, '', url);
+  document.title =
+    picked?.kind === 'author'
+      ? `${picked.author.display_name} · ${year} · Scholar Wrapped`
+      : picked?.kind === 'demo'
+        ? `Demo player · ${year} · Scholar Wrapped`
+        : DEFAULT_TITLE;
+}
+
+function yearSpan(o: AffiliationOption) {
+  if (!o.years.length) return 'current';
+  const lo = Math.min(...o.years);
+  const hi = Math.max(...o.years);
+  return lo === hi ? String(hi) : `${lo}–${hi}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -277,22 +391,29 @@ function showTitle() {
         <form class="search" autocomplete="off">
           <label for="q">ENTER PLAYER</label>
           <div class="search-row">
-            <input id="q" name="q" type="search" placeholder="Name, ORCID or OpenAlex ID" required spellcheck="false" enterkeyhint="search">
+            <input id="q" name="q" type="search" placeholder="Name, ORCID or OpenAlex ID" required spellcheck="false" enterkeyhint="search" autocapitalize="words">
             <button class="btn" type="submit">FIND</button>
           </div>
         </form>
-        <p class="status" aria-live="polite"></p>
+        <p class="status search-status" aria-live="polite">TIP: COMMON NAME? ADD A COMMA AND YOUR INSTITUTION, E.G. "JANE DOE, MANCHESTER".</p>
         <div class="results" role="listbox" aria-label="Matching researchers"></div>
         <div class="picked" hidden>
-          <div>
-            <div class="status">LEVEL (YEAR)</div>
-            <div class="year-select">
-              <button type="button" data-y="-1" aria-label="Previous year">◀</button>
-              <span class="year" aria-live="polite">${year}</span>
-              <button type="button" data-y="1" aria-label="Next year">▶</button>
+          <label class="scope-row" hidden>
+            <span class="status">COUNT PAPERS FROM</span>
+            <select class="scope-select"></select>
+            <span class="fine scope-note">Pick one institution if this profile mixes several people.</span>
+          </label>
+          <div class="picked-row">
+            <div>
+              <div class="status">LEVEL (YEAR)</div>
+              <div class="year-select">
+                <button type="button" data-y="-1" aria-label="Previous year">◀</button>
+                <span class="year" aria-live="polite">${year}</span>
+                <button type="button" data-y="1" aria-label="Next year">▶</button>
+              </div>
             </div>
+            <button class="btn pink start" type="button">PRESS START</button>
           </div>
-          <button class="btn pink start" type="button">PRESS START</button>
         </div>
       </div>
 
@@ -300,9 +421,13 @@ function showTitle() {
       </div>
 
       <footer class="foot">
-        <button class="link about" type="button">HOW IT WORKS</button>
-        <button class="link key" type="button">API KEY</button>
-        <a class="link" href="https://openalex.org" target="_blank" rel="noopener">DATA: OPENALEX</a>
+        <div class="foot-links">
+          <button class="link about" type="button">HOW IT WORKS</button>
+          <button class="link key" type="button">API KEY</button>
+          <a class="link" href="https://openalex.org" target="_blank" rel="noopener">DATA: OPENALEX</a>
+          <a class="link" href="${REPO}" target="_blank" rel="noopener">SOURCE CODE</a>
+        </div>
+        <p class="credit">MADE BY ADRIAN MIRCEA NENU &amp; CLAUDE</p>
       </footer>
     </section>`;
 
@@ -315,7 +440,10 @@ function showTitle() {
 
   const form = screen.querySelector<HTMLFormElement>('form')!;
   const input = screen.querySelector<HTMLInputElement>('#q')!;
-  const status = screen.querySelector<HTMLElement>('.status')!;
+  const status = screen.querySelector<HTMLElement>('.search-status')!;
+  const scopeRow = screen.querySelector<HTMLElement>('.scope-row')!;
+  const scopeSelect = screen.querySelector<HTMLSelectElement>('.scope-select')!;
+  let hint: string | null = null;
   const results = screen.querySelector<HTMLElement>('.results')!;
   const pickedEl = screen.querySelector<HTMLElement>('.picked')!;
   const yearEl = screen.querySelector<HTMLElement>('.year')!;
@@ -333,6 +461,25 @@ function showTitle() {
     if (picked) syncUrl();
   };
 
+  const renderScope = (p: Pick) => {
+    if (p.kind !== 'author') {
+      scopeRow.hidden = true;
+      return;
+    }
+    const opts = affiliationOptions(p.author);
+    scopeRow.hidden = opts.length < 2;
+    scopeSelect.innerHTML =
+      `<option value="">ALL PAPERS ON THIS PROFILE</option>` +
+      opts.map((o) => `<option value="${esc(o.id)}">${esc(truncate(o.name, 46))} (${yearSpan(o)})</option>`).join('');
+    scopeSelect.value = p.scope ? shortId(p.scope.id) : '';
+    scopeSelect.onchange = () => {
+      const o = opts.find((x) => x.id === scopeSelect.value);
+      if (picked?.kind === 'author') picked.scope = o ? { id: o.id, name: o.name } : undefined;
+      sound.tick();
+      syncUrl();
+    };
+  };
+
   const choose = (p: Pick, btn?: HTMLElement) => {
     picked = p;
     results.querySelectorAll('.result').forEach((r) => {
@@ -340,8 +487,14 @@ function showTitle() {
       r.setAttribute('aria-selected', String(r === btn));
     });
     pickedEl.hidden = false;
+    renderScope(p);
     renderYear();
     syncUrl();
+  };
+
+  const pickAuthor = (a: RawAuthor): Pick => {
+    const m = matchAffiliation(a, hint);
+    return { kind: 'author', author: a, scope: m ? { id: m.id, name: m.name } : undefined };
   };
 
   const renderResults = (authors: RawAuthor[]) => {
@@ -351,6 +504,10 @@ function showTitle() {
         <button class="result" type="button" role="option" aria-selected="false" data-i="${i}">
           <span class="rn">${esc(a.display_name)}</span>
           <span class="ri">${authorLine(a)}</span>
+          ${(() => {
+            const m = matchAffiliation(a, hint);
+            return m ? `<span class="rm">✓ ${esc(truncate(m.name, 50))} (${yearSpan(m)})</span>` : '';
+          })()}
           <span class="rs">${authorStats(a)}</span>
         </button>`,
       )
@@ -358,7 +515,7 @@ function showTitle() {
     results.querySelectorAll<HTMLElement>('.result').forEach((btn) =>
       btn.addEventListener('click', () => {
         sound.select();
-        choose({ kind: 'author', author: authors[Number(btn.dataset.i)] }, btn);
+        choose(pickAuthor(authors[Number(btn.dataset.i)]), btn);
         startBtn.focus({ preventScroll: true });
         pickedEl.scrollIntoView({ block: 'nearest' });
       }),
@@ -378,16 +535,25 @@ function showTitle() {
     results.innerHTML = '';
     setStatus('SEARCHING<span class="blink">…</span>');
     try {
-      const authors = await searchAuthors(q, searchCtl.signal);
+      const found = await findPlayers(q, searchCtl.signal);
+      const authors = found.authors;
+      hint = found.hint;
       if (!authors.length) {
         setStatus('NO PLAYERS FOUND. TRY ANOTHER SPELLING OR AN ORCID.', true);
         return;
       }
-      setStatus(authors.length === 1 ? 'PLAYER FOUND!' : `${authors.length} PLAYERS FOUND. SELECT YOURS:`);
+      const matched = hint ? authors.filter((a) => matchAffiliation(a, hint)).length : 0;
+      setStatus(
+        authors.length === 1
+          ? 'PLAYER FOUND!'
+          : hint
+            ? `${authors.length} PLAYERS FOUND · ${matched} LINKED TO "${esc(hint.toUpperCase())}" (SHOWN FIRST):`
+            : `${authors.length} PLAYERS FOUND. SELECT YOURS:`,
+      );
       renderResults(authors);
-      if (authors.length === 1) {
+      if (authors.length === 1 || matched === 1) {
         const btn = results.querySelector<HTMLElement>('.result')!;
-        choose({ kind: 'author', author: authors[0] }, btn);
+        choose(pickAuthor(authors[0]), btn);
       }
     } catch (err) {
       if (isAbort(err)) return;
@@ -471,11 +637,17 @@ async function play(p: Pick, y: number) {
       }
       stats = computeStats(demoBundle(y));
     } else {
-      const bundle = await fetchBundle(p.author.id, y, (label, done, total) => {
-        step.textContent = label;
-        bar.style.width = `${(done / total) * 100}%`;
-        sound.tick();
-      });
+      const bundle = await fetchBundle(
+        p.author.id,
+        y,
+        (label, done, total) => {
+          step.textContent = label;
+          bar.style.width = `${(done / total) * 100}%`;
+          sound.tick();
+        },
+        undefined,
+        p.scope,
+      );
       stats = computeStats(bundle);
     }
     bar.style.width = '100%';
@@ -495,6 +667,7 @@ function startStory(stats: WrappedStats, p: Pick) {
     replay: () => story?.restart(),
     exit: () => showTitle(),
     shareUrl: shareUrlFor(p, stats.year),
+    share: () => openShare(shareUrlFor(p, stats.year), `My ${stats.year} research year in review, arcade edition 🕹️`),
     toast,
   });
 }
@@ -547,7 +720,9 @@ async function boot() {
     if (status) status.textContent = 'LOADING SHARED PLAYER…';
     try {
       const author = await getAuthor(id);
-      picked = { kind: 'author', author };
+      const inst = params.get('inst');
+      const opt = inst ? affiliationOptions(author).find((o) => o.id === shortId(inst)) : undefined;
+      picked = { kind: 'author', author, scope: opt ? { id: opt.id, name: opt.name } : undefined };
       showTitle();
     } catch (err) {
       if (status) {

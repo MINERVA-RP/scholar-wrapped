@@ -210,6 +210,7 @@ export function computeStats(bundle: RawBundle): WrappedStats {
       twoYearMeanCitedness: author.summary_stats?.['2yr_mean_citedness'] ?? 0,
       firstYear,
       careerYears: firstYear ? year - firstYear + 1 : null,
+      scope: bundle.scope?.name ?? null,
     },
     papers: {
       count: n,

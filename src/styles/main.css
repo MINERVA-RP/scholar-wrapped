@@ -65,6 +65,9 @@ button {
   --u: min(1cqw, 0.62cqh);
   --col: calc(172 * var(--u));
   --gutter: max(calc(7 * var(--u)), calc((100cqw - var(--col)) / 2));
+  --sat: env(safe-area-inset-top, 0px);
+  --sab: env(safe-area-inset-bottom, 0px);
+  -webkit-touch-callout: none;
   position: relative;
   width: 100vw;
   height: 100dvh;
@@ -150,7 +153,7 @@ button {
   align-items: center;
   justify-content: center;
   gap: 2.2cqh;
-  padding: 11cqh var(--gutter) 7cqh;
+  padding: calc(11cqh + var(--sat)) var(--gutter) calc(7cqh + var(--sab));
   text-align: center;
 }
 
@@ -435,6 +438,12 @@ b {
   transform: translateY(calc(0.9 * var(--u)));
   box-shadow: inset calc(-0.7 * var(--u)) calc(-0.7 * var(--u)) 0 rgba(0, 0, 0, 0.28);
 }
+a.btn {
+  display: inline-grid;
+  place-items: center;
+  text-align: center;
+  text-decoration: none;
+}
 .btn.alt {
   background: var(--cyan);
 }
@@ -471,7 +480,7 @@ b {
 .hud {
   position: absolute;
   z-index: 20;
-  top: 5cqh;
+  top: calc(5cqh + var(--sat));
   right: calc(4 * var(--u));
   display: flex;
   gap: calc(2 * var(--u));
@@ -521,7 +530,7 @@ b {
 
 .title-screen {
   justify-content: flex-start;
-  padding: 7cqh var(--gutter) 3cqh;
+  padding: calc(7cqh + var(--sat)) var(--gutter) calc(3cqh + var(--sab));
   gap: 2cqh;
   overflow-y: auto;
   scrollbar-width: none;
@@ -529,7 +538,7 @@ b {
 
 .top-row {
   position: absolute;
-  top: 2.4cqh;
+  top: calc(2.4cqh + var(--sat));
   left: calc(4 * var(--u));
   right: calc(16 * var(--u));
   display: flex;
@@ -715,13 +724,45 @@ input::placeholder {
 
 .picked {
   display: flex;
+  flex-direction: column;
+  gap: 1.6cqh;
+}
+.picked[hidden],
+.scope-row[hidden] {
+  display: none;
+}
+.picked-row {
+  display: flex;
   align-items: center;
   justify-content: space-between;
   gap: calc(2 * var(--u));
   flex-wrap: wrap;
 }
-.picked[hidden] {
-  display: none;
+.scope-row {
+  display: flex;
+  flex-direction: column;
+  gap: calc(1 * var(--u));
+}
+.scope-select {
+  width: 100%;
+  font-family: var(--mono);
+  font-size: calc(5 * var(--u));
+  padding: calc(1 * var(--u)) calc(1.6 * var(--u));
+  color: var(--white);
+  background: #05010f;
+  border: calc(0.5 * var(--u)) solid var(--green);
+  border-radius: 0;
+}
+.scope-row .scope-note {
+  font-family: var(--mono);
+  font-size: calc(4.4 * var(--u));
+  line-height: 1.1;
+}
+.result .rm {
+  font-family: var(--pixel);
+  font-size: calc(1.9 * var(--u));
+  line-height: 1.6;
+  color: var(--green);
 }
 
 .year-select {
@@ -757,11 +798,23 @@ input::placeholder {
 .foot {
   margin-top: auto;
   display: flex;
-  gap: calc(1 * var(--u)) calc(3 * var(--u));
+  flex-direction: column;
+  align-items: center;
+  gap: 0.8cqh;
+  padding-top: 1cqh;
+}
+.foot-links {
+  display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  align-items: center;
-  padding-top: 1cqh;
+  gap: 0 calc(3 * var(--u));
+}
+.credit {
+  font-family: var(--pixel);
+  font-size: calc(1.8 * var(--u));
+  line-height: 1.6;
+  color: #7d73a8;
+  letter-spacing: 0.06em;
 }
 .foot a {
   color: var(--dim);
@@ -864,6 +917,55 @@ input::placeholder {
   justify-content: flex-end;
   flex-wrap: wrap;
 }
+.share-row {
+  display: flex;
+  gap: calc(2 * var(--u));
+}
+.modal-box .share-url {
+  font-size: calc(4.6 * var(--u));
+}
+.modal-box .copy-status {
+  font-size: calc(2.2 * var(--u));
+  line-height: 1.7;
+  color: var(--dim);
+  min-height: 1.7em;
+}
+.modal-box .copy-status.ok {
+  color: var(--green);
+}
+.share-targets {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: calc(2.4 * var(--u));
+}
+.about-copy,
+.about-copy article {
+  display: flex;
+  flex-direction: column;
+  gap: 1.4cqh;
+}
+.about-copy h1 {
+  font-size: calc(3.4 * var(--u));
+  line-height: 1.5;
+  color: var(--yellow);
+  text-shadow: none;
+}
+.about-copy h2 {
+  font-size: calc(2.8 * var(--u));
+  color: var(--cyan);
+  text-shadow: none;
+  margin-top: 1cqh;
+}
+.about-copy h3 {
+  font-size: calc(2.3 * var(--u));
+  line-height: 1.6;
+  color: var(--pink);
+}
+.about-copy p,
+.about-copy ul {
+  margin: 0;
+}
+
 kbd {
   font-family: var(--pixel);
   font-size: calc(2.4 * var(--u));
@@ -899,7 +1001,9 @@ kbd {
   position: absolute;
   inset: 0;
   cursor: pointer;
-  touch-action: manipulation;
+  /* The story handles taps and holds itself: no scrolling, zooming or callouts. */
+  touch-action: none;
+  -webkit-touch-callout: none;
 }
 .story.shake {
   animation: shake 0.4s steps(6);
@@ -907,7 +1011,7 @@ kbd {
 .progress {
   position: absolute;
   z-index: 20;
-  top: 2cqh;
+  top: calc(2cqh + var(--sat));
   left: calc(4 * var(--u));
   right: calc(4 * var(--u));
   display: flex;
@@ -927,7 +1031,7 @@ kbd {
 .story-close {
   position: absolute;
   z-index: 20;
-  top: 5cqh;
+  top: calc(5cqh + var(--sat));
   right: calc(4 * var(--u));
 }
 .stage-host {
@@ -957,7 +1061,7 @@ kbd {
 .tap-hint {
   position: absolute;
   z-index: 20;
-  bottom: 2.2cqh;
+  bottom: calc(2.2cqh + var(--sab));
   left: 0;
   right: 0;
   font-family: var(--pixel);
@@ -1005,7 +1109,7 @@ kbd {
   position: absolute;
   left: calc(6 * var(--u));
   right: calc(6 * var(--u));
-  bottom: 3cqh;
+  bottom: calc(3cqh + var(--sab));
   max-height: 20cqh;
   display: flex;
   flex-wrap: wrap-reverse;
@@ -1628,6 +1732,50 @@ kbd {
   font-family: var(--pixel);
   font-size: calc(2.9 * var(--u));
   color: var(--pink);
+}
+
+/* ---------------------------------------------------------------- rotate hint */
+
+.rotate-hint {
+  display: none;
+}
+@media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+  .rotate-hint {
+    position: absolute;
+    inset: 0;
+    z-index: 50;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4cqh;
+    background: var(--bg);
+    font-family: var(--pixel);
+    font-size: 4cqh;
+    color: var(--yellow);
+    text-align: center;
+  }
+  .rotate-hint .fine {
+    font-family: var(--mono);
+    font-size: 7cqh;
+  }
+  .rot-phone {
+    width: 10cqh;
+    height: 18cqh;
+    border: 1.6cqh solid var(--cyan);
+    border-radius: 1.2cqh;
+    animation: rot 2s steps(4) infinite;
+  }
+}
+@keyframes rot {
+  0%,
+  40% {
+    transform: rotate(90deg);
+  }
+  60%,
+  100% {
+    transform: rotate(0deg);
+  }
 }
 
 /* ---------------------------------------------------------------- landscape / desktop */

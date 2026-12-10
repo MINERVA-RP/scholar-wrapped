@@ -47,6 +47,7 @@ const ready: SlideDef = {
       ${s.player.institution ? `<p class="sub reveal" style="--i:2">${esc(s.player.institution)}</p>` : ''}
       <div class="hero reveal" style="--i:3"></div>
       <div class="level-tag reveal" style="--i:4">LEVEL ${s.year}</div>
+      ${s.player.scope ? `<p class="fine reveal" style="--i:5">Counting papers from ${esc(s.player.scope)}</p>` : ''}
       <div class="countdown" aria-hidden="true"></div>`;
     $(el, '.hero').append(spriteEl('player', 'bob'));
     const cd = $(el, '.countdown');
@@ -468,7 +469,7 @@ const sheet: SlideDef = {
           )
           .join('')}
       </dl>
-      <p class="fine reveal" style="--i:9">Career totals from OpenAlex</p>`;
+      <p class="fine reveal" style="--i:9">${s.player.scope ? `Career totals from your ${esc(s.player.scope)} papers` : 'Career totals from OpenAlex'}</p>`;
     $(el, '.char-sprite').append(spriteEl('player'));
     await wait(900, k.signal);
     const dds = [...el.querySelectorAll<HTMLElement>('dd')];
@@ -544,18 +545,7 @@ const finale: SlideDef = {
           k.actions.toast('COULD NOT SAVE CARD');
         }
       } else if (act === 'share') {
-        const url = k.actions.shareUrl;
-        const text = `My ${s.year} research year in review, arcade edition`;
-        try {
-          if (navigator.share) {
-            await navigator.share({ title: 'Scholar Wrapped', text, url });
-          } else {
-            await navigator.clipboard.writeText(url);
-            k.actions.toast('LINK COPIED!');
-          }
-        } catch (err) {
-          if ((err as Error).name !== 'AbortError') k.actions.toast(url);
-        }
+        k.actions.share();
       } else if (act === 'replay') k.actions.replay();
       else if (act === 'new') k.actions.exit();
     });

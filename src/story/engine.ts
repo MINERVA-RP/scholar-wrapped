@@ -17,6 +17,7 @@ export interface StoryActions {
   replay(): void;
   exit(): void;
   shareUrl: string;
+  share(): void;
   toast(msg: string): void;
 }
 
@@ -131,7 +132,8 @@ export class Story {
       }
     };
     const key = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement).closest('input, textarea')) return;
+      if (e.defaultPrevented || (e.target as HTMLElement).closest('input, textarea, select')) return;
+      if (document.querySelector('.overlay:not([hidden])')) return;
       switch (e.key) {
         case 'ArrowRight':
         case 'Enter':

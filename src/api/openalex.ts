@@ -1,5 +1,6 @@
 import { parseAuthorId, parseOrcid, shortId } from '../data/ids';
-import type { RawAuthor, RawBundle, RawWork } from '../data/types';
+import { authoredAt, fallbackSplits, parseQuery, rankByHint, scopeAuthor } from '../data/search';
+import type { RawAuthor, RawBundle, RawWork, Scope } from '../data/types';
 
 export { parseAuthorId, parseOrcid, shortId };
 
@@ -51,6 +52,7 @@ const AUTHOR_SEARCH_FIELDS = [
   'cited_by_count',
   'summary_stats',
   'last_known_institutions',
+  'affiliations',
   'topics',
 ].join(',');
 
@@ -225,10 +227,32 @@ export async function searchAuthors(query: string, signal?: AbortSignal): Promis
 
   const res = await get<ListResponse<RawAuthor>>(
     '/authors',
-    { search: q, per_page: 8, select: AUTHOR_SEARCH_FIELDS },
+    { search: q, per_page: 25, select: AUTHOR_SEARCH_FIELDS },
     signal,
   );
   return res.results;
+}
+
+/**
+ * Search that understands "Name, Institution" (or "Name at Institution").
+ * OpenAlex only searches names, so the institution part is used to rank
+ * results. If a plain query finds nobody, trailing words are retried as an
+ * institution: "aditya kapoor manchester" -> "aditya kapoor" + "manchester".
+ */
+export async function findPlayers(query: string, signal?: AbortSignal): Promise<{ authors: RawAuthor[]; hint: string | null }> {
+  const parsed = parseQuery(query);
+  let authors = await searchAuthors(parsed.name, signal);
+  let hint = parsed.inst;
+  if (!authors.length && !hint) {
+    for (const alt of fallbackSplits(parsed.name)) {
+      authors = await searchAuthors(alt.name, signal);
+      if (authors.length) {
+        hint = alt.inst;
+        break;
+      }
+    }
+  }
+  return { authors: rankByHint(authors, hint), hint };
 }
 
 export async function getAuthor(id: string, signal?: AbortSignal): Promise<RawAuthor> {
@@ -243,8 +267,10 @@ export async function fetchBundle(
   year: number,
   onProgress: ProgressFn = () => {},
   signal?: AbortSignal,
+  scope?: Scope,
 ): Promise<RawBundle> {
   const id = shortId(authorId);
+  if (scope) return fetchScopedBundle(id, year, scope, onProgress, signal);
   const total = 4;
 
   onProgress('LOADING PLAYER PROFILE', 0, total);
@@ -290,4 +316,46 @@ export async function fetchBundle(
 
   onProgress('READY', total, total);
   return { author, year, yearWorks, prevYearWorks, topWorks };
+}
+
+/**
+ * Only count works where this author lists `scope` as their affiliation, and
+ * rebuild career totals from those works. Untangles merged profiles.
+ */
+async function fetchScopedBundle(
+  id: string,
+  year: number,
+  scope: Scope,
+  onProgress: ProgressFn,
+  signal?: AbortSignal,
+): Promise<RawBundle> {
+  const total = 3;
+  onProgress('LOADING PLAYER PROFILE', 0, total);
+  const author = await getAuthor(id, signal);
+
+  onProgress(`COLLECTING PAPERS FROM ${scope.name.toUpperCase()}`, 1, total);
+  const all = await listAll<RawWork>(
+    '/works',
+    {
+      filter: `author.id:${id},authorships.institutions.lineage:${shortId(scope.id)},is_paratext:false`,
+      sort: 'cited_by_count:desc',
+      per_page: 200,
+      select: WORK_FIELDS,
+    },
+    5,
+    signal,
+  );
+  const mine = all.filter((w) => authoredAt(w, id, scope.id));
+
+  onProgress('SCANNING HIGH SCORE TABLE', 2, total);
+  const bundle: RawBundle = {
+    author: scopeAuthor(author, mine, scope),
+    year,
+    yearWorks: mine.filter((w) => w.publication_year === year),
+    prevYearWorks: mine.filter((w) => w.publication_year === year - 1),
+    topWorks: mine,
+    scope,
+  };
+  onProgress('READY', total, total);
+  return bundle;
 }

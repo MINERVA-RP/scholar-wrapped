@@ -39,6 +39,28 @@ window on any screen; on desktop the layouts spread out to use the width.
 **Share links:** `?author=A5086198262&year=2025` opens with that researcher selected.
 `?demo=1` loads a fictional demo player.
 
+## Finding the right person
+
+OpenAlex author search only matches names. For common names, add your
+institution after a comma: `Jane Doe, Manchester` (or `Jane Doe at MIT`).
+Matching profiles are listed first, with the institution shown in green. If a
+plain search like `jane doe manchester` finds nobody, the last words are
+retried as an institution automatically. An ORCID always gives an exact match.
+
+OpenAlex sometimes merges several people with the same name into one profile.
+When a profile lists more than one institution, a **COUNT PAPERS FROM** picker
+appears: choose one and the wrap only counts papers where *this author* listed
+that institution, with career totals (works, citations, h-index) rebuilt from
+those papers. The choice is kept in the share link (`&inst=I…`). The real fix
+is to correct the profile at openalex.org.
+
+## Sharing
+
+The final screen has **SAVE CARD** (a 1080×1920 image) and **SHARE LINK**,
+which opens a panel with the link, a copy button (with a fallback for browsers
+without the Clipboard API), the phone's share sheet where available, and
+LinkedIn / Bluesky / X / email shortcuts.
+
 ## Running locally
 
 ```bash
@@ -102,3 +124,7 @@ tests/stats.test.ts
 Fonts: [Press Start 2P](https://fonts.google.com/specimen/Press+Start+2P) and
 [VT323](https://fonts.google.com/specimen/VT323) (SIL Open Font License), self-hosted
 via Fontsource. All sprites and music are original and generated in code.
+
+## Credits
+
+Made by Adrian Mircea Nenu & Claude. Data from [OpenAlex](https://openalex.org) (CC0).

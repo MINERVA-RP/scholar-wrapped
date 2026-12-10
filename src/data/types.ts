@@ -8,6 +8,14 @@ export interface RawInstitution {
   display_name?: string;
   country_code?: string | null;
   type?: string | null;
+  /** The institution and its parents, e.g. a department and its university. */
+  lineage?: string[];
+}
+
+/** A subset of an author's institutions: the wrap only counts papers listing it. */
+export interface Scope {
+  id: string;
+  name: string;
 }
 
 export interface RawAuthor {
@@ -22,6 +30,7 @@ export interface RawAuthor {
     '2yr_mean_citedness'?: number;
   };
   last_known_institutions?: RawInstitution[] | null;
+  affiliations?: { institution: RawInstitution; years?: number[] }[];
   counts_by_year?: { year: number; works_count: number; cited_by_count: number }[];
   topics?: { display_name: string; count: number; field?: { display_name: string } }[];
 }
@@ -73,6 +82,8 @@ export interface RawBundle {
   prevYearWorks: RawWork[];
   /** The researcher's most cited works of all time (with per-year citation counts). */
   topWorks: RawWork[];
+  /** Set when only papers from one institution are counted (e.g. to untangle a merged profile). */
+  scope?: Scope;
 }
 
 // ---------------------------------------------------------------------------
@@ -130,6 +141,8 @@ export interface WrappedStats {
     twoYearMeanCitedness: number;
     firstYear: number | null;
     careerYears: number | null;
+    /** Institution name when the wrap only counts papers from there. */
+    scope: string | null;
   };
   papers: {
     count: number;
