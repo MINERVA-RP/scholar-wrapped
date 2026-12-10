@@ -1,6 +1,7 @@
 {
   "name": "scholar-wrapped",
   "private": true,
+  "license": "MIT",
   "version": "1.0.0",
   "description": "An arcade-style 'year in review' for researchers, built on open OpenAlex data.",
   "type": "module",

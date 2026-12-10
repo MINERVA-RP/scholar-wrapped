@@ -116,3 +116,7 @@ Made by [Adrian Mircea Nenu](https://nenuadrian.com) & Claude. Data from [OpenAl
 Fonts: [Press Start 2P](https://fonts.google.com/specimen/Press+Start+2P) and
 [VT323](https://fonts.google.com/specimen/VT323) (SIL Open Font License), self-hosted
 via Fontsource. All sprites and music are original and generated in code.
+
+## License
+
+Code: [MIT](LICENSE). Fonts keep their own licences (above); OpenAlex data is CC0.
