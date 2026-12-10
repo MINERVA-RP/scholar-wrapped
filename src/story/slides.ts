@@ -259,7 +259,9 @@ const highScores: SlideDef = {
       </ol>
       ${
         allZero
-          ? `<p class="fine reveal" style="--i:6">Fresh releases: the citations are still loading…</p>`
+          ? `<p class="fine reveal" style="--i:6">No citations on record yet${
+              isCurrentYear(s) ? '. Fresh releases take months to collect their first hits.' : ' for these papers.'
+            }</p>`
           : s.papers.topPercentHits
             ? `<p class="badge show reveal" style="--i:6">★ ${s.papers.topPercentHits} IN THE TOP 10% FOR THEIR FIELD</p>`
             : ''
